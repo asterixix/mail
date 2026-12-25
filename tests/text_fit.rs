@@ -20,11 +20,9 @@ use flectar_mail::{
     ContactSyncState, ContactValueRow, EmailRow, ImportAccountRow, ImportFailureRow,
     ImportFindingRow, ImportProfileRow, LocalizedMessage, MailAttachment, MailAttachments,
     MailLabelRow, MailListEntry, MailProfileRow, MailboxRole, MailboxRow, MessageDetails,
-    MotionSettings, ProfileMemberRow, ProfileMenu, QuickReply, ReaderUi, SidebarRow,
-    MotionSettings, OpenedMail, ProfileMemberRow, ProfileMenu, ReaderUi, SidebarRow,
-    MotionSettings, ProfileMemberRow, ProfileMenu, ReaderUi, SenderWarning, SidebarRow,
-    SidebarRowKind, SidebarViewChoice, SidebarViewsUi, SidebarVisibility, StorageUsageRow,
-    SyncDeviceRow, SyncUi, TabsUi, ThreadMessageRow,
+    MotionSettings, OpenedMail, ProfileMemberRow, ProfileMenu, QuickReply, ReaderUi, SenderWarning,
+    SidebarRow, SidebarRowKind, SidebarViewChoice, SidebarViewsUi, SidebarVisibility,
+    StorageUsageRow, SyncDeviceRow, SyncUi, TabsUi, ThreadMessageRow,
 };
 use i_slint_core::accessibility::{
     AccessibilityAction, AccessibleStringProperty, SupportedAccessibilityAction,
@@ -1046,6 +1044,7 @@ fn states() -> Vec<State> {
             let reply = app.global::<QuickReply>();
             reply.set_offered(true);
             reply.set_written("Thanks, see you on Friday.".into());
+        }),
         state("opened message file", |app| {
             let opened = app.global::<OpenedMail>();
             opened.set_subject("Offer for the garden house".into());
@@ -1055,6 +1054,7 @@ fn states() -> Vec<State> {
             opened.set_attachments("Offer.pdf, Plan.png".into());
             opened.set_text("Hello Ben,\n\nhere is the offer we talked about.\n\nAnna".into());
             opened.set_open(true);
+        }),
         state("mail unconfirmed sender", |app| {
             let warning = app.global::<SenderWarning>();
             warning.set_address("billing@example.com".into());
@@ -1859,6 +1859,9 @@ fn text_fits_at_desktop_font_sizes() {
     slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
     let app = AppWindow::new().unwrap();
     apply_fixture(&app);
+    if std::env::var_os("FLECTAR_TEXT_FIT_DARK").is_some() {
+        app.set_theme_mode("dark".into());
+    }
     app.show().unwrap();
     // Opt-in renders of every checked state, for comparing layouts by eye.
     let snapshots = std::env::var_os("FLECTAR_TEXT_FIT_SNAPSHOTS").map(std::path::PathBuf::from);
