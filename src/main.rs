@@ -141,6 +141,7 @@ mod popup_back;
 mod preview_controls;
 pub mod qr_scanner;
 pub use qr_scanner::{QrScannerHost, ScanError, ScanFuture, ScanResult, ScanTexts};
+mod quick_reply;
 mod read_marking;
 mod read_receipts;
 mod remote_images;
@@ -8132,6 +8133,7 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     network::install(&app, &state, &runtime);
     block_sender::install(&app, &state, &runtime);
     watched_mail::install(&app, &state, &runtime);
+    quick_reply::install(&app, &state, &runtime);
     remote_images::install(
         &app,
         &state,
