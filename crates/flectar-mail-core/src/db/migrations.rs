@@ -151,6 +151,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration::Plain(include_str!("migrations/120_search_index_again.sql")),
     Migration::Plain(include_str!("migrations/121_contact_name_changes.sql")),
     Migration::Plain(include_str!("migrations/122_watched_threads.sql")),
+    Migration::Plain(include_str!("migrations/122_failed_sender_checks.sql")),
 ];
 pub const LATEST_VERSION: i64 = MIGRATIONS.len() as i64;
 
@@ -776,6 +777,7 @@ mod tests {
             "drafts_meta",
             "ews_folders",
             "ews_sync_state",
+            "failed_sender_checks",
             "folders",
             "gmail_history_threads",
             "gmail_labels",

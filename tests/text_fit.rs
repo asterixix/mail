@@ -22,6 +22,7 @@ use flectar_mail::{
     MailLabelRow, MailListEntry, MailProfileRow, MailboxRole, MailboxRow, MessageDetails,
     MotionSettings, ProfileMemberRow, ProfileMenu, QuickReply, ReaderUi, SidebarRow,
     MotionSettings, OpenedMail, ProfileMemberRow, ProfileMenu, ReaderUi, SidebarRow,
+    MotionSettings, ProfileMemberRow, ProfileMenu, ReaderUi, SenderWarning, SidebarRow,
     SidebarRowKind, SidebarViewChoice, SidebarViewsUi, SidebarVisibility, StorageUsageRow,
     SyncDeviceRow, SyncUi, TabsUi, ThreadMessageRow,
 };
@@ -800,6 +801,7 @@ fn reset(app: &AppWindow) {
     app.global::<OpenedMail>().set_open(false);
     app.set_calendar_editor_open(false);
     app.global::<ReaderUi>().set_rendering_info_open(false);
+    app.global::<SenderWarning>().set_shown(false);
     app.global::<SyncUi>().set_state("off".into());
     app.global::<SyncUi>().set_billing("".into());
     app.global::<SyncUi>().set_held_sign_ins(false);
@@ -1053,6 +1055,14 @@ fn states() -> Vec<State> {
             opened.set_attachments("Offer.pdf, Plan.png".into());
             opened.set_text("Hello Ben,\n\nhere is the offer we talked about.\n\nAnna".into());
             opened.set_open(true);
+        state("mail unconfirmed sender", |app| {
+            let warning = app.global::<SenderWarning>();
+            warning.set_address("billing@example.com".into());
+            warning.set_spf(true);
+            warning.set_dkim(true);
+            warning.set_dmarc(true);
+            warning.set_checks_open(true);
+            warning.set_shown(true);
         }),
         state("message details", |app| {
             // The phone shows the message on a page of its own.

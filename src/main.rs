@@ -187,6 +187,7 @@ mod retained_model;
 mod rich_compose;
 mod saved_searches;
 mod sender_picker;
+mod sender_warning;
 mod server_search;
 mod settings_controller;
 mod shared_mailboxes;
