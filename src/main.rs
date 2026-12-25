@@ -75,6 +75,7 @@ mod installed_fonts;
 mod invitation;
 mod kept_messages;
 mod keyboard_keys;
+mod label_keys;
 mod latest_load;
 #[cfg(linux_desktop)]
 mod launch_code;
@@ -8136,6 +8137,8 @@ pub fn run(platform: PlatformContext) -> Result<(), Box<dyn std::error::Error>> 
     block_sender::install(&app, &state, &runtime);
     watched_mail::install(&app, &state, &runtime);
     quick_reply::install(&app, &state, &runtime);
+    label_keys::register(&app, &state);
+    label_keys::attach(&ReaderRef::main(&app), &state);
     remote_images::install(
         &app,
         &state,

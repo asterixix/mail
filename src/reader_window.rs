@@ -918,6 +918,7 @@ fn connect(windows: &Rc<Windows>, app: &AppWindow, reader: &Rc<WindowReader>) {
     crate::block_sender::attach(&host);
     crate::watched_mail::attach(&host);
     crate::quick_reply::attach(&host);
+    crate::label_keys::attach(&host, &windows.state);
     crate::remote_images::attach(&host, &windows.state, &windows.runtime);
     crate::message_source::attach(&host);
     crate::mail_rules::attach(&host);
