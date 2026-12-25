@@ -35,6 +35,7 @@ import { ReadReceipts, ReceiptRequestBar, ReturnedReceiptList } from "../read-re
 import { Translation, TranslationBar } from "../translation.slint";
 import { AiSummary, SummaryCard } from "../ai-summary.slint";
 import { BlockSender } from "../block-sender.slint";
+import { WatchMail } from "../watched-mail.slint";
 import { RemoteImages } from "../remote-images.slint";
 import { MessageEvent } from "../message-event.slint";
 import { MailRules } from "../rules.slint";
@@ -924,6 +925,7 @@ export component MailReadingPane inherits FocusScope {
         { id: "unsubscribe", title: @tr("Unsubscribe…"), icon: Icons.mail-x, group: 5, hidden: root.menu-draft || root.menu-local, disabled: !Unsubscribe.available },
         { id: "spam", title: @tr("Move to spam"), icon: Icons.alert, shortcut: Shortcuts.menu-text(Shortcuts.spam), group: 5, hidden: root.menu-draft || !root.can-spam },
         { id: "block", title: BlockSender.blocked ? @tr("Unblock sender") : @tr("Block sender…"), icon: Icons.ban, group: 5, hidden: root.menu-draft || root.menu-local || !BlockSender.offered, disabled: !BlockSender.available },
+        { id: "watch", title: WatchMail.conversation-watched ? @tr("Stop watching conversation") : @tr("Watch conversation"), icon: Icons.eye, group: 5, hidden: root.menu-draft || root.menu-local },
         { id: "rule", title: @tr("Create rule…"), icon: Icons.list-filter-plus, group: 5, hidden: root.menu-draft || root.menu-local },
         { id: MailLimitsUi.delete-action(root.delete-limits), title: root.delete-limits.deletes_for_good ? @tr("Delete permanently…") : @tr("Move to trash"), icon: Icons.trash, shortcut: Shortcuts.menu-text(Shortcuts.trash), group: 6, destructive: true, hidden: !root.can-delete },
     ];
@@ -1645,6 +1647,8 @@ export component MailReadingPane inherits FocusScope {
                                     Unsubscribe.start();
                                 } else if action == "block" {
                                     BlockSender.start();
+                                } else if action == "watch" {
+                                    WatchMail.watch-conversation(!WatchMail.conversation-watched);
                                 } else if action == "rule" {
                                     MailRules.create-from-message();
                                 } else if action == "event" {

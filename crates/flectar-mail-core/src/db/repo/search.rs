@@ -254,6 +254,7 @@ fn filter_clause(filter: &Filter, bind: &mut Vec<Box<dyn rusqlite::types::ToSql>
         Filter::Anywhere => "1".to_owned(),
         Filter::Unread => "m.is_read = 0".to_owned(),
         Filter::Starred => "m.is_starred = 1".to_owned(),
+        Filter::Watched => "m.thread_id IN (SELECT thread_id FROM watched_threads)".to_owned(),
         Filter::HasAttachment => "m.has_attachments = 1".to_owned(),
         Filter::Before(at) => {
             bind.push(Box::new(*at));
@@ -382,12 +383,13 @@ fn match_clause(
     let mut found = vec![format!("m.id IN ({ids})")];
     for filter in &q.filters {
         // What the server matched in text, attachments and file names needs
-        // the body, but flags, folders, dates, sizes and Message-IDs are kept
-        // here.
+        // the body, but flags, watched conversations, folders, dates, sizes and
+        // Message-IDs are kept here.
         if matches!(
             filter,
             Filter::Unread
                 | Filter::Starred
+                | Filter::Watched
                 | Filter::In(_)
                 | Filter::Before(_)
                 | Filter::After(_)
@@ -1351,6 +1353,40 @@ mod tests {
             ids(&format!("rfc822msgid:{id} in:anywhere")),
             vec![thread_id]
         );
+    }
+
+    #[test]
+    fn watched_conversations_are_found_and_left_out() {
+        let c = testutil::conn();
+        testutil::seed_account(&c);
+        let (watched, watched_message) = testutil::seed_message(&c, "ana@test.dev", "Lunch", false);
+        let (other, other_message) = testutil::seed_message(&c, "ben@test.dev", "Lunch", false);
+        for message in [watched_message, other_message] {
+            index_message(&c, message).unwrap();
+        }
+        c.execute(
+            "INSERT INTO watched_threads (thread_id) VALUES (?1)",
+            params![watched],
+        )
+        .unwrap();
+        let ids = |query: &crate::search::ParsedQuery| {
+            search(&c, query, 20)
+                .unwrap()
+                .iter()
+                .map(|t| t.id)
+                .collect::<Vec<_>>()
+        };
+        let parse = crate::search::parse;
+        assert_eq!(ids(&parse("is:watched")), [watched]);
+        assert_eq!(ids(&parse("is:watched lunch")), [watched]);
+        assert!(ids(&parse("is:watched from:ben")).is_empty());
+        assert_eq!(ids(&parse("lunch -is:watched")), [other]);
+
+        // Servers don't know what is watched, so that is checked here.
+        let mut query = parse("is:watched invoice");
+        query.found = vec![watched_message, other_message];
+        let found = chronological(&c, &query, 20).unwrap();
+        assert_eq!(found.iter().map(|t| t.id).collect::<Vec<_>>(), [watched]);
     }
 
     #[test]

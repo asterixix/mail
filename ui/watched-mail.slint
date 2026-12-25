@@ -1,0 +1,8 @@
+// Watching a conversation (src/watched_mail.rs).
+export global WatchMail {
+    // The conversation the reader shows.
+    in property <bool> conversation-watched;
+    callback watch-conversation(watched: bool);
+    // A conversation of the mail list, by its row's id.
+    callback watch-row(row-id: int, watched: bool);
+}

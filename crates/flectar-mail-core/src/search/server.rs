@@ -127,8 +127,9 @@ fn names(tree: &Expr, wanted: &dyn Fn(&Filter) -> bool) -> bool {
 }
 
 /// The `UID SEARCH` criteria for `tree`, with dates as days in `zone`. Folders
-/// the query names are left to [`imap_folders`]; attachments, their names,
-/// and folders named under `OR` or a negation widen the search.
+/// the query names are left to [`imap_folders`]; watched conversations,
+/// attachments, their names, and folders named under `OR` or a negation widen
+/// the search.
 pub(crate) fn imap<Tz: TimeZone>(tree: &Expr, zone: &Tz) -> ImapSearch {
     let mut utf8 = false;
     match imap_part(tree, zone, true, &mut utf8) {
@@ -214,7 +215,7 @@ fn imap_part<Tz: TimeZone>(
             )),
             // Every folder is every message, which a search of every folder finds.
             Filter::Anywhere => Part::All,
-            Filter::In(_) | Filter::HasAttachment | Filter::Filename(_) => {
+            Filter::In(_) | Filter::Watched | Filter::HasAttachment | Filter::Filename(_) => {
                 Part::unsearchable(widening)
             }
         },
@@ -314,7 +315,7 @@ fn jmap_part(expr: &Expr, mailboxes: &HashMap<&str, String>, widening: bool) -> 
             Filter::MessageId(id) => {
                 condition(Condition::header("Message-ID", Some(format!("<{id}>"))))
             }
-            Filter::Filename(_) => Part::unsearchable(widening),
+            Filter::Watched | Filter::Filename(_) => Part::unsearchable(widening),
         },
         Expr::Not(inner) => {
             jmap_part(inner, mailboxes, !widening).not(|inner| JmapFilter::not([inner]))
@@ -337,7 +338,8 @@ fn jmap_part(expr: &Expr, mailboxes: &HashMap<&str, String>, widening: bool) -> 
 }
 
 /// `tree` in Gmail's search syntax, with times in seconds since the epoch so
-/// Gmail doesn't read days in its own time zone.
+/// Gmail doesn't read days in its own time zone. Watched conversations, which
+/// Gmail doesn't know, widen the search.
 pub(crate) fn gmail(tree: &Expr) -> String {
     gmail_part(tree, false)
 }
@@ -352,7 +354,9 @@ fn gmail_word(value: &str) -> String {
     }
 }
 
+/// The part of a search `expr` is, empty for one that keeps everything.
 fn gmail_part(expr: &Expr, nested: bool) -> String {
+    let watched = |part: &Expr| names(part, &|filter| *filter == Filter::Watched);
     match expr {
         Expr::Text(Text {
             words,
@@ -381,6 +385,7 @@ fn gmail_part(expr: &Expr, nested: bool) -> String {
             Filter::Anywhere => "in:anywhere".to_owned(),
             Filter::Unread => "is:unread".to_owned(),
             Filter::Starred => "is:starred".to_owned(),
+            Filter::Watched => String::new(),
             Filter::HasAttachment => "has:attachment".to_owned(),
             Filter::Before(at) => format!("before:{}", at.div_euclid(1000)),
             // With seconds, Gmail's `after:` leaves its own second out.
@@ -391,27 +396,32 @@ fn gmail_part(expr: &Expr, nested: bool) -> String {
             Filter::MessageId(id) => format!("rfc822msgid:{}", gmail_word(id)),
         },
         // Groups come back in parentheses when nested.
+        Expr::Not(inner) if watched(inner) => String::new(),
         Expr::Not(inner) => format!("-{}", gmail_part(inner, true)),
         Expr::And(parts) => {
             let joined = parts
                 .iter()
                 .map(|part| gmail_part(part, true))
+                .filter(|part| !part.is_empty())
                 .collect::<Vec<_>>()
                 .join(" ");
-            if nested {
+            if nested && !joined.is_empty() {
                 format!("({joined})")
             } else {
                 joined
             }
         }
-        Expr::Or(parts) => format!(
-            "({})",
-            parts
+        Expr::Or(parts) => {
+            let parts = parts
                 .iter()
                 .map(|part| gmail_part(part, true))
-                .collect::<Vec<_>>()
-                .join(" OR ")
-        ),
+                .collect::<Vec<_>>();
+            if parts.iter().any(String::is_empty) {
+                String::new()
+            } else {
+                format!("({})", parts.join(" OR "))
+            }
+        }
     }
 }
 
@@ -607,6 +617,21 @@ mod tests {
             gmail(&tree("in:anywhere is:starred")),
             "in:anywhere is:starred"
         );
+    }
+
+    #[test]
+    fn servers_look_for_the_rest_of_a_search_for_watched_mail() {
+        assert_eq!(criteria("is:watched invoice"), "TEXT \"invoice\"");
+        assert_eq!(criteria("is:watched"), "ALL");
+        assert_eq!(
+            jmap_json("in:anywhere is:watched is:starred", &mailboxes()),
+            Some(json!({"hasKeyword": "$flagged"}))
+        );
+        assert_eq!(gmail(&tree("is:watched invoice")), "invoice");
+        assert_eq!(gmail(&tree("-is:watched invoice")), "invoice");
+        assert_eq!(gmail(&tree("invoice -(is:watched report)")), "invoice");
+        assert_eq!(gmail(&tree("is:watched OR report invoice")), "invoice");
+        assert_eq!(gmail(&tree("is:watched")), "");
     }
 
     #[test]

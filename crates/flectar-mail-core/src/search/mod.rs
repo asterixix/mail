@@ -72,7 +72,7 @@ pub struct ParsedQuery {
 }
 
 /// What an operator keeps: messages from or to an address, in a folder of a
-/// role, unread, starred, with attachments, received before or from a time,
+/// role, unread, starred, watched, with attachments, received before or from a time,
 /// at least or under a size, or with an attachment whose name has a text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Filter {
@@ -84,6 +84,8 @@ pub enum Filter {
     Anywhere,
     Unread,
     Starred,
+    /// In a conversation the user watches, which only this device knows.
+    Watched,
     HasAttachment,
     /// Received before this time, in milliseconds since the epoch.
     Before(i64),
@@ -414,6 +416,7 @@ impl<'a, Tz: TimeZone> Parser<'a, Tz> {
             "is" => filter(match value.to_ascii_lowercase().as_str() {
                 "unread" => Some(Filter::Unread),
                 "starred" => Some(Filter::Starred),
+                "watched" => Some(Filter::Watched),
                 _ => None,
             }),
             "has" => filter(
@@ -732,6 +735,9 @@ mod tests {
         let q = parse("in:Sent");
         assert_eq!(q.filters, [Filter::In("sent")]);
         assert!(q.fts.is_empty(), "operator token must not leak into FTS");
+
+        let q = parse("is:Watched");
+        assert_eq!(q.filters, [Filter::Watched]);
 
         let q = parse("IN:INBOX IS:Unread HAS:Attachment");
         assert_eq!(

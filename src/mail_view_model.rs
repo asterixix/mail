@@ -1268,6 +1268,7 @@ fn show_selected(
     );
     reminder.set_open_due(display_email.reply_reminder_due);
     reminder.set_can_remind(sent_here);
+    crate::watched_mail::show_selected(&ReaderRef::main(app), state);
     let allow_remote_images = {
         let state = state.borrow();
         state.allow_remote_images(
@@ -1911,6 +1912,7 @@ pub(super) fn make_rows<M: std::borrow::Borrow<MailMessage>>(
                 has_attachments: email.has_attachments,
                 has_replied: email.has_replied,
                 reply_due: email.reply_reminder_due,
+                watched: crate::watched_mail::is_watched(email),
                 high_importance: email.high_importance,
                 message_count: i32::try_from(email.message_count)
                     .unwrap_or(i32::MAX)

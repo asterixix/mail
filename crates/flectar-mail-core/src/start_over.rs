@@ -131,6 +131,8 @@ const LEFT: &[&str] = &[
     "synced_snoozes",
     "threads",
     "unfinished_recipients",
+    // It names conversations by numbers that change.
+    "watched_threads",
     "written_bodies",
 ];
 

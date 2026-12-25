@@ -204,6 +204,11 @@ Operators narrow a search, as in Gmail:
   in that part.
 - `is:unread`, `is:starred` and `has:attachment` keep those messages, and
   `filename:pdf` messages with an attachment whose name has that text.
+- `is:watched` keeps mail in the conversations you watch: choose **Watch
+  conversation** in a message's **More** menu or in the menu of a row of the
+  list, which then marks the conversation **Watched**. The same menus end it.
+  What you watch is kept on this device, and a saved search for it stays in the
+  sidebar.
 - `in:inbox`, `in:sent`, `in:drafts`, `in:archive`, `in:spam` and `in:trash`
   search one kind of folder. Trash and Spam are left out unless a search names
   them, and `in:anywhere` takes them in too. A search started in Trash or Spam

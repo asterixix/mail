@@ -224,6 +224,7 @@ fn emails() -> Vec<EmailRow> {
         message_count: if id == 1 { 3 } else { 1 },
         label_summary: if id == 3 { "Travel".into() } else { "".into() },
         selected: id == 1,
+        watched: id == 3,
         ..Default::default()
     };
     vec![
