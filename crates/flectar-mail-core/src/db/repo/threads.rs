@@ -486,9 +486,9 @@ fn row_details_sql(grouping: MailGrouping) -> String {
         MailGrouping::Messages => "id",
     };
     format!(
-        "SELECT m.{key}, m.to_json, m.folder_id, SUM(m.size), MAX(m.date)
+        "SELECT m.{key}, m.to_json, m.folder_id, SUM(m.size), MIN(m.date)
          FROM messages m
-         WHERE m.{key} IN (SELECT value FROM json_each(?1))
+         WHERE +m.{key} IN (SELECT value FROM json_each(?1))
          GROUP BY m.{key}"
     )
 }

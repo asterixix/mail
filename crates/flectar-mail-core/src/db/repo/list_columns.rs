@@ -41,7 +41,6 @@ pub fn set(conn: &Connection, key: &str, owner: ListOwner, columns: &str) -> Res
 /// Show every list with `columns`, those that come later too.
 pub fn set_every(conn: &mut Connection, columns: &str) -> Result<()> {
     let tx = conn.transaction()?;
-    tx.execute("DELETE FROM list_columns", [])?;
     set(&tx, EVERY_LIST, ListOwner::Unified, columns)?;
     tx.commit()?;
     Ok(())
